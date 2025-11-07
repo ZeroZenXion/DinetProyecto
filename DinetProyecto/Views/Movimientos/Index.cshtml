@@ -1,0 +1,140 @@
+﻿@model List<MovInvRow>
+@{
+    var f = ViewBag.Filtro as MovInvFiltro ?? new MovInvFiltro();
+    ViewData["Title"] = "Movimientos de Almacén";
+}
+
+<div class="container py-4">
+
+    <!-- Filtros -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Búsqueda</h5>
+            <form method="get" class="row g-3">
+                <div class="col-sm-6 col-md-3">
+                    <label class="form-label">Fecha Inicial</label>
+                    <input type="date" name="fechaIni" value="@(f.FechaIni?.ToString("yyyy-MM-dd"))" class="form-control" />
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <label class="form-label">Fecha Final</label>
+                    <input type="date" name="fechaFin" value="@(f.FechaFin?.ToString("yyyy-MM-dd"))" class="form-control" />
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <label class="form-label">Tipo Movimiento</label>
+                    <input type="text" name="tipoMov" maxlength="2" value="@f.TipoMovimiento" class="form-control" placeholder="Ej: IN / SA / II / MO" />
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <label class="form-label">Nro Documento</label>
+                    <input type="text" name="nroDoc" maxlength="8" value="@f.NroDocumento" class="form-control" />
+                </div>
+                <div class="col-12 d-flex gap-2">
+                    <button class="btn btn-primary">Consultar</button>
+                    <a href="@Url.Action("Index", "Movimientos")" class="btn btn-outline-secondary">Limpiar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tabla principal -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Movimientos</h5>
+
+            <div class="table-responsive">
+                <table id="tablaMov" class="table table-sm table-hover align-middle">
+                    <thead class="table-secondary">
+                        <tr>
+                            <th>COD_CIA</th>
+                            <th>COMP</th>
+                            <th>ALM</th>
+                            <th>TIPO_MOV</th>
+                            <th>TIPO_DOC</th>
+                            <th>NRO_DOC</th>
+                            <th>FECHA</th>
+                            <th>COD_ITEM_2</th>
+                            <th class="text-end">CANT</th>
+                            <th>UM</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="10" class="text-center py-4 text-muted">Sin resultados</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var r in Model)
+                            {
+                                <tr class="fila-mov" style="cursor:pointer"
+                                    data-codcia="@r.COD_CIA"
+                                    data-compania="@r.COMPANIA_VENTA_3"
+                                    data-almacen="@r.ALMACEN_VENTA"
+                                    data-tipomov="@r.TIPO_MOVIMIENTO"
+                                    data-tipodoc="@r.TIPO_DOCUMENTO"
+                                    data-nrodoc="@r.NRO_DOCUMENTO"
+                                    data-coditem2="@r.COD_ITEM_2">
+                                    <td>@r.COD_CIA</td>
+                                    <td>@r.COMPANIA_VENTA_3</td>
+                                    <td>@r.ALMACEN_VENTA</td>
+                                    <td>@r.TIPO_MOVIMIENTO</td>
+                                    <td>@r.TIPO_DOCUMENTO</td>
+                                    <td>@r.NRO_DOCUMENTO</td>
+                                    <td>@r.FECHA_TRANSACCION?.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>@r.COD_ITEM_2</td>
+                                    <td class="text-end">@String.Format("{0:N2}", r.CANTIDAD ?? 0)</td>
+                                    <td>@r.UM_ITEM_3</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <p class="small text-muted">Doble click en un registro para ver el detalle de ubicaciones.</p>
+        </div>
+    </div>
+
+    <!-- Tabla detalle (se rellena por AJAX) -->
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Detalle de Ubicaciones</h5>
+            <div id="detalleContainer">
+                <div class="text-muted">Seleccione un movimiento para ver el detalle…</div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        (function(){
+          const tabla = document.getElementById('tablaMov');
+          const det = document.getElementById('detalleContainer');
+
+          function cargarDetalle(tr) {
+            const p = new URLSearchParams({
+              codCia: tr.dataset.codcia,
+              compania: tr.dataset.compania,
+              almacen: tr.dataset.almacen,
+              tipoMov: tr.dataset.tipomov,
+              tipoDoc: tr.dataset.tipodoc,
+              nroDoc: tr.dataset.nrodoc,
+              codItem2: tr.dataset.coditem2
+            });
+
+            det.innerHTML = '<div class="text-muted">Cargando detalle…</div>';
+
+            fetch('@Url.Action("Detalle", "Movimientos")' + '?' + p.toString(), { method: 'GET' })
+              .then(r => r.text())
+              .then(html => { det.innerHTML = html; })
+              .catch(_ => { det.innerHTML = '<div class="text-danger">Error cargando detalle.</div>'; });
+          }
+
+          tabla?.addEventListener('dblclick', function(e){
+            const tr = e.target.closest('.fila-mov');
+            if (tr) cargarDetalle(tr);
+          });
+        })();
+    </script>
+}

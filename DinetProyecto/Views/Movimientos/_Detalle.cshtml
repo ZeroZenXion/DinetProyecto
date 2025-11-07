@@ -1,0 +1,41 @@
+﻿@model List<UbicacionRow>
+
+@if (Model == null || !Model.Any())
+{
+    <div class="text-muted">Sin Ubicaciones para este movimiento</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class=" =" "table table-sm table-striped align-middle">
+            <thead class="table-light">
+                <tr class="small text-muted">
+                    <th>LOTE</th>
+                    <th>ESTADO</th>
+                    <th>ZONA</th>
+                    <th>RACK</th>
+                    <th>NIVEL</th>
+                    <th>CASILLERO</th>
+                    <th>PALLET</th>
+                    <th class="text-end">CANTIDAD</th>
+                    <th>UM</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ( var u in Model)
+                {
+                    <tr>
+                        <td>@u.COD_LOTE</td>
+                        <td>@u.COD_ESTADO</td>
+                        <td>@u.ZONA</td>
+                        <td>@u.RACK</td>
+                        <td>@u.NIVEL</td>
+                        <td>@u.CASILLERO</td>
+                        <td class="text-end">@String.Format("{0:N2}", u.CANTIDAD ?? 0)</td>
+                        <td>@u.UM_MOV</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
